@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.yangliusong.courier'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.yangliusong.courier"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        release {
+            // 试点分发的固定自签名证书：保证后续版本可以覆盖安装升级。
+            // 正式上架应用商店前，请替换为您自己保管的签名密钥（并移出公开仓库）。
+            storeFile rootProject.file('keystore/yls-courier.p12')
+            storeType 'PKCS12'
+            storePassword 'yls-courier-pilot-2026'
+            keyAlias 'yls-courier'
+            keyPassword 'yls-courier-pilot-2026'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    // 仅使用 Android 框架 API，无第三方依赖，构建更快、体积更小。
+}

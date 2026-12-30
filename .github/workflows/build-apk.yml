@@ -1,0 +1,58 @@
+name: Build Courier APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Check signing keystore
+        run: keytool -list -keystore keystore/yls-courier.p12 -storetype PKCS12 -storepass yls-courier-pilot-2026 | head -12
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Collect APK and checksum
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/YangLiuSong-Courier-v1.0.0.apk
+          cd dist
+          sha256sum YangLiuSong-Courier-v1.0.0.apk > SHA256SUMS.txt
+          ls -lh
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YangLiuSong-Courier-v1.0.0
+          path: dist/*
+
+      - name: Publish or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="v1.0.0"
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release upload "$VERSION" dist/* --clobber
+          else
+            gh release create "$VERSION" dist/* --title "杨柳送配送员 v1.0.0" --notes $'杨柳送配送员 Android App v1.0.0\n\n- 登录一次长期有效：令牌本地保存（不保存口令），30 天有效并每 12 小时后台自动续期\n- 登录后打开现有配送单页面（待处理 / 历史配送 / 订单金额）\n- 后台前台服务每 20 秒检查一次新订单，有新订单立即响铃并震动通知，点击通知直接进入配送页\n- 支持手机重启后自动恢复后台盯单\n\n安装：下载 YangLiuSong-Courier-v1.0.0.apk 到安卓手机安装（需允许安装未知来源应用）。首次登录请允许通知权限，并在系统设置中允许本应用自启动、关闭电池优化，避免后台被系统清理。'
+          fi
